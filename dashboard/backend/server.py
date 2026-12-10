@@ -325,8 +325,10 @@ def reindex(body: ReindexBody):
     script = os.path.join(ROOT, "mcp", "cerebro", "ingest_docs.py")
     cmd = [sys.executable, script]
     if body.project:
+        # Reindex del progetto: usa SEMPRE il registry completo. Ignora l'eventuale
+        # path (un frontend stale può mandare path=docs[0] e saltare limet/changes).
         cmd += ["--project", body.project]
-    if body.path:
+    elif body.path:
         cmd += [body.path]
     if body.mode == "force":
         cmd += ["--force"]
@@ -514,7 +516,7 @@ def serve_workflow_doc(lang: str = ""):
 def serve_root():
     index = os.path.join(DIST, "index.html")
     if os.path.exists(index):
-        return FileResponse(index)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
     raise HTTPException(status_code=503, detail="frontend not built (run: npm run build)")
 
 
@@ -524,7 +526,7 @@ def serve_spa(path: str):
         raise HTTPException(status_code=404, detail="not found")
     index = os.path.join(DIST, "index.html")
     if os.path.exists(index):
-        return FileResponse(index)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
     raise HTTPException(status_code=503, detail="frontend not built (run: npm run build)")
 
 
