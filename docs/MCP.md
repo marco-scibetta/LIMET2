@@ -74,9 +74,9 @@ The shared loader `config/loader.py` does the deep-merge. The password is never 
 ```json
 {
   "mcpServers": {
-    "cerebro": { "command": "python", "args": ["mcp/cerebro/server.py"] },
+    "cerebro": { "command": "py", "args": ["mcp/cerebro/server.py"] },
     "graphify": { "command": "graphify-mcp", "args": [] },
-    "db": { "command": "python", "args": ["mcp/db/server.py"] }
+    "db": { "command": "py", "args": ["mcp/db/server.py"] }
   }
 }
 ```

@@ -25,15 +25,15 @@ React (Vite) ──► REST API ◄── Claude MCP
 The FastAPI backend **also serves the built frontend** (`dist/`): one process, one command.
 
 ```bash
-python dashboard/run.py     # builds if needed, starts on :8787, opens the browser
+py dashboard/run.py        # auto-provisions (deps, Qdrant, Ollama model, frontend) + starts on :8787
 ```
 
 ## Pages (6)
 
 1. **Status** — Qdrant/Ollama status + registered projects.
-2. **Init** — registers a project (name + docs path): in one go it does **register + graphify extract + Qdrant ingestion**. A combo proposes existing projects.
+2. **Init** — registers a project (name + docs path, auto-adds `limet/changes` + `limet/archive`): in one go it does **register + graphify extract + Qdrant ingestion**. A combo proposes existing projects.
 3. **Projects** — slug, root, docs paths of registered projects.
-4. **Re-index** — incremental / force / clean (prune); project + docs path combo.
+4. **Re-index** — incremental / force / clean (prune); re-ingests docs AND refreshes Graphify; project + docs path combo.
 5. **Setup** — **per-project** configuration (Qdrant, Ollama, DB), saved in `config.local.yaml`. Password never shown. Includes "Test DB connection".
 6. **Analyze** — marks a project for analysis (`analyze: true` in `config.local.yaml`). In Claude Code, `/limet-analyze` generates the onboarding docs in `docs/`.
 
@@ -45,7 +45,7 @@ python dashboard/run.py     # builds if needed, starts on :8787, opens the brows
 | `GET /api/status` | Qdrant/Ollama reachable + projects |
 | `GET /api/projects` | registered projects (slug, root, docs) |
 | `POST /api/init` | register + graphify + ingestion |
-| `POST /api/reindex` | re-ingestion (incremental/force/prune) |
+| `POST /api/reindex` | re-ingestion + Graphify refresh (incremental/force/prune) |
 | `GET /api/config?project=` | a project's config (password masked) |
 | `POST /api/config` | save per-project config to config.local.yaml |
 | `POST /api/config/test` | test DB connection |
