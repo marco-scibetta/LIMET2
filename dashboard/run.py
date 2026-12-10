@@ -72,32 +72,76 @@ def _kill_port(port, host="127.0.0.1"):
                 pass
 
 
-def _check_deps():
-    """Verifica che questo Python abbia i moduli necessari alla dashboard.
+def _http_ok(url, timeout=2):
+    import urllib.request
 
-    Se mancano, spiega come installare le dipendenze ed esce. Evita l'errore
-    criptico quando la dashboard parte con un Python senza le dipendenze del
-    progetto (vedi `pip install -e .` in docs/SETUP.md).
-    """
+    try:
+        urllib.request.urlopen(url, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def _ensure_deps():
+    """Installa le dipendenze del progetto se mancano (auto-bootstrap)."""
     missing = []
     for mod in ("uvicorn", "fastapi", "qdrant_client", "requests", "urllib3"):
         try:
             __import__(mod)
         except ImportError:
             missing.append(mod)
-    if missing:
-        print(
-            "ERRORE: questo Python non ha i moduli necessari.\n"
-            f"  Python usato: {sys.executable}\n"
-            f"  mancanti: {', '.join(missing)}\n\n"
-            "Installa le dipendenze del progetto:\n"
-            "  py -m pip install -e ."
-        )
+    if not missing:
+        return
+    print(f"Dipendenze mancanti ({', '.join(missing)}). Installazione (pip install -e .)...")
+    r = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-e", "."],
+        cwd=ROOT, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    if r.returncode != 0:
+        print("ERRORE installazione dipendenze:\n" + (r.stdout + r.stderr).strip()[-3000:])
         sys.exit(1)
+    print("Dipendenze installate.")
+
+
+def _ensure_qdrant():
+    """Avvia Qdrant via docker se non è raggiungibile."""
+    if _http_ok("http://localhost:6333/collections"):
+        return
+    print("Qdrant non attivo -> avvio via docker...")
+    for cmd in (
+        ["docker", "start", "qdrant"],
+        ["docker", "run", "-d", "--name", "qdrant", "-p", "6333:6333", "qdrant/qdrant"],
+    ):
+        subprocess.run(cmd, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+        for _ in range(30):
+            if _http_ok("http://localhost:6333/collections"):
+                print("Qdrant attivo.")
+                return
+            time.sleep(1)
+    print("AVVISO: Qdrant non avviabile. Controlla docker (docker start qdrant).")
+
+
+def _ensure_ollama():
+    """Verifica Ollama e il modello nomic-embed-text (Ollama è prerequisito)."""
+    if not _http_ok("http://localhost:11434"):
+        print("AVVISO: Ollama non attivo su :11434. Avvia `ollama serve`.")
+        return
+    r = subprocess.run(["ollama", "list"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if "nomic-embed-text" not in (r.stdout or ""):
+        print("Modello nomic-embed-text assente -> pull...")
+        subprocess.run(["ollama", "pull", "nomic-embed-text"],
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+        print("Modello pronto.")
 
 
 def main():
-    _check_deps()
+    _ensure_deps()
+    _ensure_qdrant()
+    _ensure_ollama()
     if _port_in_use(8787):
         print("Dashboard già attiva -> riavvio...")
         _kill_port(8787)

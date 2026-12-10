@@ -25,7 +25,12 @@ The plugin ships:
 
 - Claude Code CLI (`claude`) 2.x
 - Git + access to the `marco-scibetta/LIMET2` repo
-- (only for MCP) Python ≥ 3.10 — see §3
+- Python ≥ 3.10
+- (only for MCP) Docker + Ollama + npm (Node) — see §3
+
+The dashboard bootstrap (`python dashboard/run.py`) auto-provisions everything
+else: Python dependencies, the Qdrant container, the Ollama embedding model,
+and the frontend build.
 
 ---
 
@@ -69,15 +74,19 @@ The three MCP are **optional**. If you don't configure them, `claude` will show 
 
 ### 3.1 Python dependencies
 
+Installed automatically by the dashboard bootstrap (`python dashboard/run.py`).
+Manual fallback:
+
 ```bash
 pip install -e .
 ```
 
-Installs all the dependencies listed in `pyproject.toml` (qdrant-client, psycopg2-binary, fastapi, etc.). If it fails, install the dependencies one by one from the same file.
+Installs all the dependencies listed in `pyproject.toml` (qdrant-client, psycopg2-binary, fastapi, etc.).
 
 ### 3.2 `cerebro` — RAG on Qdrant
 
-Requires two running services:
+The dashboard bootstrap (`python dashboard/run.py`) auto-starts Qdrant via Docker
+and pulls the embedding model, so no manual setup is needed:
 
 | Service | Default | Env override |
 |---|---|---|
@@ -86,7 +95,8 @@ Requires two running services:
 
 Other optional envs: `EMBEDDING_MODEL` (default `nomic-embed-text`), `EMBEDDING_DIM` (default `768`).
 
-The embedding model must be loaded in Ollama (`ollama pull nomic-embed-text`). A `.env` in the repo root is loaded automatically.
+Manual fallback: start Qdrant (`docker start qdrant`) and load the model
+(`ollama pull nomic-embed-text`). A `.env` in the repo root is loaded automatically.
 
 ### 3.3 `db` — read-only SQL
 

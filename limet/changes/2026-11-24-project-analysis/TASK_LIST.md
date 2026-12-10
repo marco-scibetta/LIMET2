@@ -105,3 +105,4 @@
 | —    | `mcp\projects.json` | modified | (auto) | (to complete) | (to verify) |
 | —    | `dashboard\frontend\src\pages\ReindexPage.tsx` | modified | (auto) | (to complete) | (to verify) |
 | —    | `.mcp.json` | modified | (auto) | (to complete) | (to verify) |
+| —    | `skills\cerebro\SKILL.md` | created | (auto) | (to complete) | (to verify) |
