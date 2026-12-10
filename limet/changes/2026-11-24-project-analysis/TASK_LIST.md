@@ -101,3 +101,7 @@
 | —    | `CLAUDE.md` | modified | (auto) | (to complete) | (to verify) |
 | —    | `guides\en\limet-setup.html` | modified | (auto) | (to complete) | (to verify) |
 | —    | `guides\it\limet-setup.html` | modified | (auto) | (to complete) | (to verify) |
+| —    | `.github\copilot-instructions.md` | modified | (auto) | (to complete) | (to verify) |
+| —    | `mcp\projects.json` | modified | (auto) | (to complete) | (to verify) |
+| —    | `dashboard\frontend\src\pages\ReindexPage.tsx` | modified | (auto) | (to complete) | (to verify) |
+| —    | `.mcp.json` | modified | (auto) | (to complete) | (to verify) |

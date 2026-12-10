@@ -27,7 +27,7 @@ export default function ReindexPage({ t }: { t: Dict }) {
 
   function pick(p: Project) {
     setProject(p.slug)
-    setPath(p.docs[0] || p.root || '')
+    setPath('')
     setOpen(false)
   }
 

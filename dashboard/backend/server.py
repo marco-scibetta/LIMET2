@@ -314,8 +314,14 @@ class ReindexBody(BaseModel):
 
 @app.post("/api/reindex")
 def reindex(body: ReindexBody):
+    import shutil
     import subprocess
 
+    import project_config
+
+    log_parts = []
+
+    # 1) docs reindex (Qdrant)
     script = os.path.join(ROOT, "mcp", "cerebro", "ingest_docs.py")
     cmd = [sys.executable, script]
     if body.project:
@@ -328,9 +334,34 @@ def reindex(body: ReindexBody):
         cmd += ["--prune"]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=600, encoding="utf-8")
-        return {"log": (out.stdout + out.stderr).strip() or "reindex completed"}
+        log_parts.append((out.stdout + out.stderr).strip() or "reindex completed")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        log_parts.append(f"=== reindex ===\nerror: {e}")
+
+    # 2) graphify: build/refresh code KG (transparent) when project root is known
+    gfx = shutil.which("graphify")
+    if not gfx:
+        log_parts.append("=== graphify ===\n(`graphify` non nel PATH)")
+    elif not body.project:
+        log_parts.append("=== graphify ===\n(skip: nessun progetto selezionato)")
+    else:
+        proot = project_config.root_for(body.project)
+        if not proot or not os.path.isdir(proot):
+            log_parts.append("=== graphify ===\n(skip: root non trovato)")
+        else:
+            graph_json = os.path.join(proot, "graphify-out", "graph.json")
+            if os.path.isfile(graph_json):
+                gcmd = [gfx, "update", "."]
+            else:
+                gcmd = [gfx, "extract", ".", "--code-only"]
+            try:
+                g = subprocess.run(gcmd, capture_output=True, text=True, timeout=600,
+                                   encoding="utf-8", cwd=proot)
+                log_parts.append("=== graphify ===\n" + (g.stdout + g.stderr).strip())
+            except Exception as e:
+                log_parts.append(f"=== graphify ===\nerror: {e}")
+
+    return {"log": "\n\n".join(log_parts)}
 
 
 class InitBody(BaseModel):
@@ -389,6 +420,13 @@ def init(body: InitBody):
     if body.workspace:
         modules = _discover_modules(root)
         docs_paths += [m["docs"] for m in modules]
+
+    # LIMET lifecycle docs (proposal/spec/plan/task/test): changes + archive,
+    # stessa convenzione del registry CEREBRO (docs + limet/changes + limet/archive).
+    for sub in ("changes", "archive"):
+        limet_sub = os.path.join(root, "limet", sub)
+        if os.path.isdir(limet_sub):
+            docs_paths.append(limet_sub)
 
     # 1) registra UN progetto con TUTTI i docs (root + moduli) → Qdrant/Graphify/DB unici
     reg = os.path.join(ROOT, "mcp", "cerebro", "register_project.py")

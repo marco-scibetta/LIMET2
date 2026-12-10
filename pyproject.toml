@@ -9,7 +9,7 @@ description = "Spec-driven engineering plugin for Claude Code."
 requires-python = ">=3.10"
 dependencies = [
     "graphifyy[mcp]==0.9.32",
-    "qdrant-client",
+    "qdrant-client==1.18.*",
     "requests",
     "python-dotenv",
     "markitdown[all]",
@@ -22,3 +22,8 @@ dependencies = [
     "fastapi",
     "uvicorn",
 ]
+
+[tool.setuptools]
+# LIMET è un plugin (non una libreria Python): `pip install -e .` serve solo
+# a installare le dipendenze. Nessun package da impacchettare.
+packages = []

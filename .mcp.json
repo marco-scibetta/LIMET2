@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "cerebro": {
-      "command": "python",
+      "command": "py",
       "args": ["mcp/cerebro/server.py"]
     },
     "graphify": {
@@ -9,7 +9,7 @@
       "args": []
     },
     "db": {
-      "command": "python",
+      "command": "py",
       "args": ["mcp/db/server.py"]
     }
   }

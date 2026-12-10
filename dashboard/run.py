@@ -49,11 +49,62 @@ def _port_in_use(port, host="127.0.0.1"):
         return s.connect_ex((host, port)) == 0
 
 
+def _kill_port(port, host="127.0.0.1"):
+    """Uccide il processo in ascolto su host:port (se presente)."""
+    if sys.platform == "win32":
+        ps = (
+            "Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue "
+            "| Select-Object -ExpandProperty OwningProcess -Unique "
+            "| ForEach-Object {{ Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }}"
+        ).format(port=port)
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    else:
+        import signal
+
+        out = subprocess.run(["lsof", "-ti", f"{host}:{port}"],
+                             capture_output=True, text=True).stdout
+        for pid in out.split():
+            try:
+                os.kill(int(pid), signal.SIGTERM)
+            except Exception:
+                pass
+
+
+def _check_deps():
+    """Verifica che questo Python abbia i moduli necessari alla dashboard.
+
+    Se mancano, spiega come installare le dipendenze ed esce. Evita l'errore
+    criptico quando la dashboard parte con un Python senza le dipendenze del
+    progetto (vedi `pip install -e .` in docs/SETUP.md).
+    """
+    missing = []
+    for mod in ("uvicorn", "fastapi", "qdrant_client", "requests", "urllib3"):
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(mod)
+    if missing:
+        print(
+            "ERRORE: questo Python non ha i moduli necessari.\n"
+            f"  Python usato: {sys.executable}\n"
+            f"  mancanti: {', '.join(missing)}\n\n"
+            "Installa le dipendenze del progetto:\n"
+            "  py -m pip install -e ."
+        )
+        sys.exit(1)
+
+
 def main():
+    _check_deps()
     if _port_in_use(8787):
-        print("Dashboard already active -> http://127.0.0.1:8787")
-        webbrowser.open("http://127.0.0.1:8787")
-        return
+        print("Dashboard già attiva -> riavvio...")
+        _kill_port(8787)
+        for _ in range(20):
+            if not _port_in_use(8787):
+                break
+            time.sleep(0.5)
 
     build_frontend()
     import uvicorn
