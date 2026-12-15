@@ -353,13 +353,20 @@ def reindex(body: ReindexBody):
         else:
             graph_json = os.path.join(proot, "graphify-out", "graph.json")
             if os.path.isfile(graph_json):
-                gcmd = [gfx, "update", "."]
+                # `update` re-estrae E fa cluster → GRAPH_REPORT.md già generato
+                gcmds = [[gfx, "update", "."]]
             else:
-                gcmd = [gfx, "extract", ".", "--code-only"]
+                # `extract` scrive solo graph.json; `cluster-only` genera GRAPH_REPORT.md
+                # e nomina le community (era il passo lasciato a mano prima)
+                gcmds = [[gfx, "extract", ".", "--code-only"],
+                         [gfx, "cluster-only", "."]]
             try:
-                g = subprocess.run(gcmd, capture_output=True, text=True, timeout=600,
-                                   encoding="utf-8", cwd=proot)
-                log_parts.append("=== graphify ===\n" + (g.stdout + g.stderr).strip())
+                outs = []
+                for gcmd in gcmds:
+                    g = subprocess.run(gcmd, capture_output=True, text=True, timeout=600,
+                                       encoding="utf-8", cwd=proot)
+                    outs.append((g.stdout + g.stderr).strip())
+                log_parts.append("=== graphify ===\n" + "\n".join(o for o in outs if o))
             except Exception as e:
                 log_parts.append(f"=== graphify ===\nerror: {e}")
 
@@ -438,8 +445,10 @@ def init(body: InitBody):
     # 2) graphify: unico grafo su root (copre tutti i moduli)
     graphify = shutil.which("graphify")
     if graphify:
-        log.append("=== graphify ===\n" + _run(
-            [graphify, "extract", root, "--code-only"], 600))
+        out = _run([graphify, "extract", root, "--code-only"], 600)
+        # `extract` scrive solo graph.json; cluster-only genera GRAPH_REPORT.md + nomi
+        out2 = _run([graphify, "cluster-only", root], 600)
+        log.append("=== graphify ===\n" + "\n".join(p for p in (out, out2) if p))
     else:
         log.append("=== graphify ===\n(comando `graphify` non trovato nel PATH)")
 
