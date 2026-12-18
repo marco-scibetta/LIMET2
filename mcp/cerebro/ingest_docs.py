@@ -310,6 +310,18 @@ def ingest_file(file_path: Path, docs_root: Path, collection_name: str, slug: st
         qdrant.upsert(collection_name=collection_name, points=points)
 
 
+# Directory da NON indicizzare (dipendenze, cache, VCS): senza questa lista il
+# rglob("*") indicizza anche .venv/Lib/site-packages e i vari __pycache__.
+IGNORE_DIRS = {
+    ".venv", "__pycache__", ".git", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    ".tox", ".eggs", "node_modules", "site-packages", "dist", "build",
+}
+
+
+def _is_ignored(path: Path) -> bool:
+    return any(part in IGNORE_DIRS for part in path.parts)
+
+
 def ingest_all(docs_path: str, collection_name: str, slug: str, manifest: dict,
                force: bool = False, prune: bool = False, source_root: Path | None = None):
     docs_root = Path(docs_path)
@@ -327,7 +339,8 @@ def ingest_all(docs_path: str, collection_name: str, slug: str, manifest: dict,
         scan_root = docs_root.parent
     else:
         doc_files = [f for f in docs_root.rglob("*")
-                     if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS]
+                     if f.is_file() and f.suffix.lower() in SUPPORTED_EXTENSIONS
+                     and not _is_ignored(f)]
         scan_root = docs_root
     print(f"Found {len(doc_files)} files to index in '{docs_root}'...\n")
 
